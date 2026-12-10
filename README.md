@@ -2,12 +2,46 @@
 
 Framework version: `2.0.0` | License: [MIT](LICENSE)
 
-A lightweight spec-driven development (SDD) framework for teams working with AI coding
-agents. It classifies every change by risk (L0–L3), asks for a spec and plan only when
-the risk warrants them, verifies with real commands, and requires an independent
-review for the riskiest changes. It ships agent workflows for Claude Code, Codex,
-Cursor, and Copilot VS Code, deterministic local checks, and an optional GitHub
-Actions gate.
+AI coding agents make changes of very different risk, and they make them all equally
+fast: a typo fix and a change to authentication can land on the same afternoon. Teams
+usually answer with either no process, so risky changes ship unreviewed, or one heavy
+process for everything, which slows down small fixes until people skip it.
+
+Lightweight SDD (spec-driven development) scales the process to the risk. Each change
+is first classified into one of four levels: **L0** mechanical (no functional effect),
+**L1** quick (a fix or small capability with one to three clear acceptance criteria;
+the default), **L2** feature (a new flow, unclear requirements, or work across several
+areas), and **L3** critical (security, permissions, public contracts, migrations, data
+loss, or delivery controls). Only L2 and L3 need a written spec and plan; every level
+is checked with real commands; L3 also needs an independent review. Risk rules based on
+file paths stop a risky change from being classified too low. The framework ships agent
+workflows for Claude Code, Codex, Cursor, and Copilot VS Code, deterministic local
+checks, and an optional GitHub Actions gate, `sdd-gate`.
+
+```mermaid
+flowchart LR
+    A[Classify: L0-L3] --> B{L2 or L3?}
+    B -- yes --> C[Spec and plan]
+    B -- no --> D[Implement]
+    C --> D
+    D --> E[Verify with real commands]
+    E --> F{L3?}
+    F -- yes --> G[Independent review]
+    F -- no --> H[Pull request and sdd-gate]
+    G --> H
+```
+
+For example:
+
+| | Typo fix in the docs | Change under `src/auth/` |
+| --- | --- | --- |
+| Level | L0: no functional effect | L3: security boundary, set by the `**/auth/**` path rule |
+| Before coding | Nothing | A spec with acceptance criteria and a plan with a verification strategy |
+| Verification | Focused: the affected check | Broad: also contracts, permissions, and failure cases |
+| Review | No extra step | Independent review by another person or a fresh agent session, with its limitations recorded |
+| Record | The pull request description | `docs/specs/<change-id>/spec.md` and `plan.md`, plus the pull request |
+
+The exact rules are in [AGENTS.md](AGENTS.md).
 
 Products adopt it with the installer below rather than by copying this repository: this
 repository also holds the adapter generator, the manual, and its own change history,
@@ -38,20 +72,12 @@ what a product needs, for the agent clients you choose. Requirements: Git and Py
    Commit, push, and open the install as a pull request. Its CI gate cannot pass, because
    the base has no framework yet; merge it under the
    [bootstrap exception](docs/development/ci-enforcement.md#3-establish-the-initial-trusted-version).
-5. Once per clone, enable the guard that refuses pushes to the default branch:
-   `git config core.hooksPath scripts/hooks`. The hook and the checks read the default
-   branch from this repository's `git config sdd.defaultBranch <name>`, else from
-   `origin/HEAD` (set it with `git remote set-head origin --auto`). They fail instead of
-   passing when neither exists, or when the declared branch does not exist or disagrees
-   with `origin/HEAD`. Every change, at every level, goes on its own branch and through
-   a pull request; in GitHub, allow squash merging only, with the default message
-   "Pull request title and description", and delete head branches automatically.
-6. Activate the CI gate following the
-   [activation guide](docs/development/ci-enforcement.md#activation-sequence), and open
-   your next change as a pull request to see `sdd-gate` run.
-7. Complete the brief and MVP scope in `docs/product/` first, describe in
-   `docs/architecture/` what actually exists, and register the stack's real checks in
-   `.sdd/verification.json` and the README "Commands" section when the stack exists.
+
+Then continue with the [adoption guide](docs/manual/02-adoption.md): enable the
+`pre-push` hook and the GitHub merge settings
+([after the install](docs/manual/02-adoption.md#2-run-the-installer)), define the
+product before the stack, register its real checks, and, optionally,
+[activate the CI gate](docs/manual/02-adoption.md#8-activate-the-ci-gate-optional).
 
 To upgrade later, run the installer again from a newer framework checkout on a change
 branch; it replaces only framework-owned files and keeps the recorded clients. Review

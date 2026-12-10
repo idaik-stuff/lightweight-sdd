@@ -61,8 +61,15 @@ framework files are consistent; it says nothing about your product. See
 
 Commit, push, and open the install as a pull request. Its CI gate cannot pass because
 the base has no framework yet; see [the CI bootstrap](#handle-the-ci-bootstrap-once).
-From here on, every change goes on its own branch and through a pull request; see the
-README Quick start for the opt-in `pre-push` hook. Project-specific agent rules go in
+From here on, every change, at every level, goes on its own branch and through a pull
+request. Once per clone, enable the opt-in `pre-push` hook that refuses pushes to the
+default branch: `git config core.hooksPath scripts/hooks`. The hook and the checks read
+the default branch from the product's `git config sdd.defaultBranch <name>`, else from
+`origin/HEAD` (set it with `git remote set-head origin --auto`). They fail instead of
+passing when neither exists, or when the declared branch does not exist or disagrees
+with `origin/HEAD`. In GitHub, allow squash merging only, with the default message
+"Pull request title and description", and delete head branches automatically.
+Project-specific agent rules go in
 `docs/project-rules.md`, which upgrades never replace.
 
 To upgrade later, run the installer again from a newer framework checkout on a change
